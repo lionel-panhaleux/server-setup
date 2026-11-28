@@ -1,0 +1,68 @@
+[tools]
+sops = "3.13"
+uv = "0.13"
+
+[tasks.setup]
+description = "System setup of a host, or `servers` for all: shows the changes, then asks (--dry, -y pass through)"
+interactive = true
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+target="${1:?usage: mise run setup <target> [flags...]}"
+shift
+exec uv run pyinfra inventory.py deploys/setup.py --limit "$target" --diff "$@"
+'''
+
+[tasks.upgrade]
+description = "Distribution upgrade status of a host (CONFIRM=1 upgrades and reboots)"
+usage = 'arg "<target>"'
+run = 'uv run pyinfra inventory.py deploys/upgrade.py --limit "${usage_target?}" -y'
+
+[tasks.reboot]
+description = "Reboot a host if a kernel or system update needs it (FORCE=1 reboots anyway), then check every unit came back"
+usage = 'arg "<target>"'
+run = 'uv run pyinfra inventory.py deploys/reboot.py --limit "${usage_target?}" -y'
+
+[tasks.pg-upgrade]
+description = "Postgres major upgrade: reports, CONFIRM=1 migrates, CONFIRM=1 DROP_OLD=1 drops the old cluster"
+usage = 'arg "<target>"'
+run = 'uv run pyinfra inventory.py deploys/postgres_upgrade.py --limit "${usage_target?}" -y'
+
+[tasks.add-host]
+description = "Record a new host's SSH key before anything first connects to it"
+usage = 'arg "<ip>"'
+run = 'ssh-keyscan -t ed25519 "${usage_ip?}" | grep -v "^#" >> known_hosts'
+
+[tasks.add-admin]
+description = "Create a sudo user on a fresh host, as root with your own key (ADMIN=deploy ADMIN_KEY=~/.ssh/deploy.pub)"
+usage = '''
+arg "<ip>"
+arg "[root_key]" default="~/.ssh/id_ed25519"
+'''
+run = 'uv run pyinfra "${usage_ip?}" deploys/add_admin.py --ssh-user root --ssh-key "${usage_root_key?}" -y'
+
+[tasks.sync]
+description = "Push DEPLOY_HOST and DEPLOY_HOST_KEY to each deploy target's GitHub environment"
+run = "uv run deploy_targets.py"
+
+[tasks.sync-key]
+description = "Push DEPLOY_SSH_KEY to each deploy target's GitHub environment"
+usage = 'arg "<key_file>"'
+run = 'uv run deploy_targets.py "${usage_key_file?}"'
+
+[tasks.secrets]
+description = "Edit the encrypted secrets in $EDITOR"
+interactive = true
+run = "sops edit secrets.sops.yaml"
+
+[tasks.lint]
+description = "Lint and check formatting with ruff"
+run = ["uv run ruff check", "uv run ruff format --check"]
+
+[tasks.fmt]
+description = "Auto-fix lint issues and format with ruff"
+run = ["uv run ruff check --fix", "uv run ruff format"]
+
+[tasks.test]
+description = "Run unit tests"
+run = "uv run pytest"

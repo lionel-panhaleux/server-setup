@@ -8,13 +8,14 @@ Apps still on Ansible pin the `ansible-final` tag, the last release of the `lion
 
 ## Prerequisites
 
-- [uv](https://docs.astral.sh/uv/), [just](https://just.systems/) and [sops](https://getsops.io/)
+- [mise](https://mise.jdx.dev/) (pins [uv](https://docs.astral.sh/uv/) and [sops](https://getsops.io/) in `mise.toml`)
 - [gh](https://cli.github.com/), authenticated, for pushing deploy targets to GitHub
 - (optional) [pre-commit](https://pre-commit.com/) hooks: `pre-commit install` once per clone
 
 ## Layout
 
 ```
+mise.toml           pinned tools (uv, sops) and tasks
 inventory.py        hosts, and what differs between them
 group_data/all.py   how every host is reached: deploy user and key, known_hosts, sudo
 known_hosts         each host's SSH key; every connection checks it strictly
@@ -29,7 +30,7 @@ deploy_targets.py   which repo deploys to which host
 `secrets.sops.yaml` holds every secret, encrypted to the SSH public keys in `.sops.yaml` (sops uses them as age recipients). Identifiers (`*_user`, `*_access_key`) stay readable next to the secret they pair with. sops decrypts with `~/.ssh/id_ed25519` by default; set `SOPS_AGE_SSH_PRIVATE_KEY_FILE` to use another key, such as `~/.ssh/deploy`. Edit it in place:
 
 ```bash
-just secrets
+mise run secrets
 ```
 
 To add a recipient (a new admin), add its SSH public key to `.sops.yaml` and run `sops updatekeys secrets.sops.yaml`.
@@ -50,21 +51,21 @@ ssh-keygen -t ed25519 -f ~/.ssh/deploy     -C "deploy@server-setup" -N ""
 Record its SSH key, then create the admin users as root:
 
 ```bash
-just add-host 1.2.3.4
-ADMIN=alice  ADMIN_KEY=~/.ssh/alice.pub  just add-admin 1.2.3.4
-ADMIN=deploy ADMIN_KEY=~/.ssh/deploy.pub just add-admin 1.2.3.4
+mise run add-host 1.2.3.4
+ADMIN=alice  ADMIN_KEY=~/.ssh/alice.pub  mise run add-admin 1.2.3.4
+ADMIN=deploy ADMIN_KEY=~/.ssh/deploy.pub mise run add-admin 1.2.3.4
 ```
 
-Root logs in with `~/.ssh/id_ed25519`; pass another key as a second argument (`just add-admin 1.2.3.4 ~/.ssh/other`).
+Root logs in with `~/.ssh/id_ed25519`; pass another key as a second argument (`mise run add-admin 1.2.3.4 ~/.ssh/other`).
 
-Then add it to `inventory.py`, commit `known_hosts`, and `just sync` so the apps' CI trusts the key too.
+Then add it to `inventory.py`, commit `known_hosts`, and `mise run sync` so the apps' CI trusts the key too.
 
 ### 3. System setup
 
 ```bash
-just setup frankfurt            # shows every change with its diff, then asks
-just setup frankfurt --dry      # only shows
-just setup servers              # every host
+mise run setup frankfurt        # shows every change with its diff, then asks
+mise run setup frankfurt --dry  # only shows
+mise run setup servers          # every host
 ```
 
 Setup disables root SSH login. A run that ends with `REBOOT REQUIRED` needs a reboot (see 5).
@@ -74,8 +75,8 @@ A fresh box needs a second run: postgres logging is configured from the `conf.d`
 ### 4. Distribution upgrade
 
 ```bash
-just upgrade frankfurt              # reports the release available
-CONFIRM=1 just upgrade frankfurt    # upgrades and reboots
+mise run upgrade frankfurt              # reports the release available
+CONFIRM=1 mise run upgrade frankfurt    # upgrades and reboots
 ```
 
 ### 5. Kernel reboot
@@ -83,8 +84,8 @@ CONFIRM=1 just upgrade frankfurt    # upgrades and reboots
 unattended-upgrades installs security updates, kernels included, but never reboots: tournaments run in every time zone, so no hour is safe to pick blindly. Each host exports `node_reboot_required` (1 while a reboot is pending) to Grafana, refreshed hourly; alert on it and reboot when convenient:
 
 ```bash
-just reboot frankfurt               # reboots only if required, then checks every unit came back
-FORCE=1 just reboot frankfurt       # reboots anyway
+mise run reboot frankfurt               # reboots only if required, then checks every unit came back
+FORCE=1 mise run reboot frankfurt       # reboots anyway
 ```
 
 ### 6. Postgres major upgrade
@@ -92,9 +93,9 @@ FORCE=1 just reboot frankfurt       # reboots anyway
 A new major arrives with a distro upgrade on Debian's packages, or with a new `packages(postgres_version=)` on PGDG. The package may create an empty `NEW/main` on port 5433 beside the running `OLD/main`, or install only the binaries (Debian 12 to 13 did). Either way nothing migrates until:
 
 ```bash
-just pg-upgrade frankfurt                       # reports what it would do
-CONFIRM=1 just pg-upgrade frankfurt             # backs up, drops the empty NEW/main if any, pg_upgradecluster OLD main, carries conf.d over
-CONFIRM=1 DROP_OLD=1 just pg-upgrade frankfurt  # once the apps are checked: drops OLD/main and its packages
+mise run pg-upgrade frankfurt                       # reports what it would do
+CONFIRM=1 mise run pg-upgrade frankfurt             # backs up, drops the empty NEW/main if any, pg_upgradecluster OLD main, carries conf.d over
+CONFIRM=1 DROP_OLD=1 mise run pg-upgrade frankfurt  # once the apps are checked: drops OLD/main and its packages
 ```
 
 `pg_upgradecluster` runs in dump mode: the apps are down for the dump and restore, and `OLD/main` stays intact on 5433, so until `DROP_OLD` the rollback is to stop `NEW/main` and start `OLD/main`. **This runbook has never run**: read it against `server_setup/maintenance.py` before the first use.
@@ -104,8 +105,8 @@ CONFIRM=1 DROP_OLD=1 just pg-upgrade frankfurt  # once the apps are checked: dro
 Apps deploy from their own repos; [OPERATIONS.md](OPERATIONS.md) lists which repo deploys what, and how. `deploy_targets.py` maps each GitHub repo to an inventory host and a GitHub environment:
 
 ```bash
-just sync                   # DEPLOY_HOST and DEPLOY_HOST_KEY to every target
-just sync-key ~/.ssh/deploy # DEPLOY_SSH_KEY to every target
+mise run sync                   # DEPLOY_HOST and DEPLOY_HOST_KEY to every target
+mise run sync-key ~/.ssh/deploy # DEPLOY_SSH_KEY to every target
 ```
 
 ## GitHub Actions

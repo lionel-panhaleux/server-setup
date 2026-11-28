@@ -6,7 +6,7 @@ fleet got here is logged at the end, in [Fleet history](#fleet-history).
 
 ## Who deploys what
 
-This repo is the foundation, converged per host with `just setup <host>` (or the
+This repo is the foundation, converged per host with `mise run setup <host>` (or the
 `Setup` workflow): base packages, SSH hardening, UFW, nginx defaults (the
 websocket map, gzip, the certbot reload hook), the postgres cluster with its
 backup and verify timers, and observability. It is also the `server_setup` Python
@@ -29,7 +29,7 @@ pyinfra deploys. Every app deploys from its own repo:
 | `primogen` | frankfurt | `deploy/` | CI, `workflow_dispatch` of its `release` workflow, or `mise run release` |
 
 Deploys connect as `deploy`: CI with `DEPLOY_SSH_KEY`, `DEPLOY_HOST` and
-`DEPLOY_HOST_KEY`, which `just sync` / `just sync-key` push from
+`DEPLOY_HOST_KEY`, which `mise run sync` / `mise run sync-key` push from
 `deploy_targets.py`; a laptop with `~/.ssh/deploy`. `rulings-website` and
 `archon-vibe` are listed there too, but their deploys only run from a laptop.
 The deploy key is also a sops recipient of `primogen`'s `secrets.sops.yaml`:
@@ -127,8 +127,8 @@ bucket.
 
 ## Retiring a service — the order that bites
 
-1. **Remove its entry from `deploy_targets.py` first.** `just sync` and
-   `just sync-key` re-create each listed repo's GitHub environment and re-push
+1. **Remove its entry from `deploy_targets.py` first.** `mise run sync` and
+   `mise run sync-key` re-create each listed repo's GitHub environment and re-push
    `DEPLOY_HOST` / `DEPLOY_HOST_KEY` / `DEPLOY_SSH_KEY`. Deleting the environment
    while the line remains is silently undone by the next sync.
 2. **Stop and `disable` the unit before revoking its credential.** These units are
