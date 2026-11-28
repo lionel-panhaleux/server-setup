@@ -42,7 +42,7 @@ check_repo() {
     local db="$1"
     export RESTIC_REPOSITORY="$RESTIC_REPOSITORY_BASE/$db"
     notify "$db" "restic check -> $RESTIC_REPOSITORY"
-    if ! /usr/bin/restic check --read-data-subset=1/10; then
+    if ! /usr/bin/restic --retry-lock 5m check --read-data-subset=1/10; then
         notify "$db" "restic check FAILED"
         return 1
     fi
@@ -120,7 +120,7 @@ verify_remote_inner() {
     mkdir -p "$staging"
 
     notify "$db" "restore-verify: restic restore latest -> $staging"
-    if ! /usr/bin/restic restore latest --target "$staging"; then
+    if ! /usr/bin/restic --retry-lock 5m restore latest --target "$staging"; then
         notify "$db" "restore-verify: restic restore FAILED"
         return 1
     fi

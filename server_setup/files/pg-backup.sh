@@ -40,23 +40,27 @@ is_excluded() {
 
 restic_push() {
     # Upload $file to the per-name restic repo and apply remote retention.
+    # Every host shares the globals repo under the same daily 30m window:
+    # --no-lock keeps `cat config` from failing on another host's exclusive
+    # prune lock (which would misfire `restic init`), and --retry-lock waits
+    # out overlapping backups/prunes instead of failing the unit immediately.
     local name="$1" file="$2"
     export RESTIC_REPOSITORY="$RESTIC_REPOSITORY_BASE/$name"
-    if ! /usr/bin/restic cat config >/dev/null 2>&1; then
+    if ! /usr/bin/restic --no-lock cat config >/dev/null 2>&1; then
         if ! /usr/bin/restic init; then
             notify "$name" "restic init FAILED"
             return 1
         fi
     fi
     notify "$name" "restic backup -> $RESTIC_REPOSITORY"
-    if ! /usr/bin/restic backup "$file"; then
+    if ! /usr/bin/restic --retry-lock 5m backup "$file"; then
         notify "$name" "restic backup FAILED"
         return 1
     fi
     # --group-by host: dump filenames carry their timestamp, so restic's
     # default host,paths grouping would make every snapshot a group of one —
     # its own newest daily/weekly/monthly, kept forever whatever the policy.
-    if ! /usr/bin/restic forget --group-by host \
+    if ! /usr/bin/restic --retry-lock 5m forget --group-by host \
            --keep-daily "$REMOTE_KEEP_DAILY" \
            --keep-weekly "$REMOTE_KEEP_WEEKLY" \
            --keep-monthly "$REMOTE_KEEP_MONTHLY" --prune; then

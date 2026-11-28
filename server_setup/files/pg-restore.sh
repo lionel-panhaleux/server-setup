@@ -23,7 +23,7 @@ else
     set -a
     . /etc/postgres-backup/remote.env
     set +a
-    RESTIC_REPOSITORY="$RESTIC_REPOSITORY_BASE/$db" restic restore "$source" --target "$staging"
+    RESTIC_REPOSITORY="$RESTIC_REPOSITORY_BASE/$db" restic --retry-lock 5m restore "$source" --target "$staging"
     mapfile -t dumps < <(find "$staging" -name '*.dump')
     if [[ ${#dumps[@]} -ne 1 ]]; then
         echo "expected exactly one .dump in snapshot $source, found ${#dumps[@]}" >&2

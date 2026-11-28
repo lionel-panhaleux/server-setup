@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.2
+
+- `pg-backup`, `pg-backup-check` and `pg-restore` wait up to 5 minutes for a restic
+  repository lock (`--retry-lock 5m`), and `pg-backup` reads `config` with `--no-lock`
+  before deciding to `restic init`, so hosts whose daily backup windows overlap on the
+  shared `globals` repository serialize instead of failing.
+- Tasks and pinned tools (`uv`, `sops`) move from `justfile` to `mise.toml`.
+
 ## 2.2.1
 
 - `postgres_upgrade` migrates a lone old cluster when only the new major's binaries
