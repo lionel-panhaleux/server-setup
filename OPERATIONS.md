@@ -20,10 +20,10 @@ pyinfra deploys. Every app deploys from its own repo:
 | `warroom-app` | strasbourg | `ansible/` | CI on push to `main` |
 | `krcg-static` | strasbourg | `ansible/` (vhost) | a laptop; content by the `Deployment` and `Data` actions |
 | `vtes-lackeyccg` | strasbourg | `ansible/` (vhost) | a laptop; the plugin by the `Deployment` and `Playtest Deployment` actions |
-| `krcg-bot` | gravelines | `ansible/` | CI on a published release, or `just deploy` |
+| `krcg-bot` | gravelines | `ansible/` | CI on a published release, or `mise run deploy` |
 | `timer` | gravelines | `ansible/` | `just deploy` |
-| `rulings-website` | gravelines | `ansible/` | `just deploy` |
-| `archon-vibe` | frankfurt | `deploy/` | its `just` recipes |
+| `rulings-website` | gravelines | `ansible/` | `mise run ansible:deploy` |
+| `archon-vibe` | frankfurt | `deploy/` | `mise run deploy-beta` |
 | `vekn-forum` | frankfurt | `deploy/` | `just deploy` |
 | `zero-vtes` | frankfurt | `deploy/` | a laptop: `uv run --group deploy pyinfra inventory.py deploy.py` |
 | `primogen` | frankfurt | `deploy/` | CI, `workflow_dispatch` of its `release` workflow, or `mise run release` |
