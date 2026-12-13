@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.3
+
+- `reboot` and `upgrade` no longer print a paramiko traceback for every reconnect
+  refused while the host boots; a host that never comes back still fails the run.
+
 ## 2.2.2
 
 - `pg-backup`, `pg-backup-check` and `pg-restore` wait up to 5 minutes for a restic

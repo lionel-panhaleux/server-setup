@@ -1,3 +1,4 @@
+import logging
 import re
 import urllib.request
 
@@ -45,6 +46,7 @@ def upgrade(confirm: bool = False):
         )
         apt.update()
         apt.dist_upgrade(auto_remove=True)
+    logging.getLogger("paramiko.transport").setLevel(logging.CRITICAL)
     server.reboot(reboot_timeout=1200)
 
 
@@ -53,6 +55,9 @@ def reboot(force: bool = False):
     if not force and not host.get_fact(File, path="/var/run/reboot-required"):
         logger.info(f"{host.name}: no reboot required")
         return
+    # paramiko logs every reconnect refused while the host boots as an ERROR with a
+    # traceback; pyinfra still fails the run if the host never comes back
+    logging.getLogger("paramiko.transport").setLevel(logging.CRITICAL)
     server.reboot(reboot_timeout=600)
     # exits non-zero on a degraded boot, and pyinfra prints the failed units
     server.shell(
